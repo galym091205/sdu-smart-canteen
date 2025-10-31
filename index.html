@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDU Smart Canteen</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f5f6fa;
+    margin: 0;
+    padding: 0;
+  }
+  .app {
+    max-width: 400px;
+    background: #fff;
+    margin: 20px auto;
+    border-radius: 15px;
+    padding: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .title {
+    font-weight: 700;
+    font-size: 18px;
+  }
+  nav {
+    display: flex;
+    margin: 15px 0;
+    gap: 5px;
+  }
+  nav button {
+    flex: 1;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #eee;
+    font-weight: 600;
+  }
+  nav button.active {
+    background: #0077ff;
+    color: #fff;
+  }
+  section {
+    display: none;
+  }
+  section.active {
+    display: block;
+  }
+  .menu-item, .seat {
+    background: #f0f4ff;
+    padding: 10px;
+    border-radius: 8px;
+    margin: 6px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn {
+    background: #0077ff;
+    color: white;
+    border: none;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .order-box {
+    background: #eef3ff;
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <div class="title">SDU Smart Canteen</div>
+        <div style="font-size:13px;color:gray;">Welcome, братан 👋</div>
+      </div>
+      <button id="ordersBtn" class="btn" style="background:#eaf2ff;color:#0077ff;">My Orders</button>
+    </header>
+
+    <nav>
+      <button class="active" data-screen="home">Home</button>
+      <button data-screen="menu">Menu</button>
+      <button data-screen="seat">Seat</button>
+      <button data-screen="checkout">Checkout</button>
+    </nav>
+
+    <!-- HOME -->
+    <section id="home" class="active">
+      <p><b>Welcome to SDU Canteen!</b></p>
+      <p>Order food, book seats, and track your order easily 🚀</p>
+    </section>
+
+    <!-- MENU -->
+    <section id="menu">
+      <div class="menu-item">
+        <span>Samsa - ₸500</span>
+        <button class="btn add" data-name="Samsa">Add</button>
+      </div>
+      <div class="menu-item">
+        <span>Sandwich - ₸700</span>
+        <button class="btn add" data-name="Sandwich">Add</button>
+      </div>
+      <div class="menu-item">
+        <span>Cheesecake - ₸600</span>
+        <button class="btn add" data-name="Cheesecake">Add</button>
+      </div>
+      <p><b>Items added:</b> <span id="cartCount">0</span></p>
+    </section>
+
+    <!-- SEAT -->
+    <section id="seat">
+      <p><b>Select Seat Zone:</b></p>
+      <button class="btn zone" data-zone="Quick">Quick Zone</button>
+      <button class="btn zone" data-zone="Chill">Chill Zone</button>
+      <button class="btn zone" data-zone="Study">Study Zone</button>
+      <p id="seatStatus">No seat selected</p>
+    </section>
+
+    <!-- CHECKOUT -->
+    <section id="checkout">
+      <p><b>Your Order Summary:</b></p>
+      <div id="orderList">Cart is empty</div>
+      <p><b>Seat:</b> <span id="seatChoice">Not selected</span></p>
+      <button id="payBtn" class="btn">Pay & Generate QR</button>
+      <p id="payMsg"></p>
+    </section>
+
+    <!-- ORDERS -->
+    <section id="orders">
+      <h3>My Orders</h3>
+      <div id="ordersList"><i>No orders yet</i></div>
+    </section>
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll("nav button");
+    const sections = document.querySelectorAll("section");
+    const ordersBtn = document.getElementById("ordersBtn");
+    let cart = [];
+    let seat = "";
+    let orders = [];
+
+    // navigation
+    buttons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        buttons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        sections.forEach(s => s.classList.remove("active"));
+        document.getElementById(btn.dataset.screen).classList.add("active");
+      });
+    });
+
+    // add to cart
+    const cartCount = document.getElementById("cartCount");
+    document.querySelectorAll(".add").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        cart.push(btn.dataset.name);
+        cartCount.textContent = cart.length;
+        alert(btn.dataset.name + " added!");
+      });
+    });
+
+    // seat booking
+    document.querySelectorAll(".zone").forEach(z=>{
+      z.addEventListener("click", ()=>{
+        seat = z.dataset.zone;
+        document.getElementById("seatStatus").textContent = "Selected: " + seat;
+      });
+    });
+
+    // checkout
+    document.getElementById("payBtn").addEventListener("click", ()=>{
+      if(cart.length===0) {
+        document.getElementById("payMsg").textContent = "Cart is empty!";
+        return;
+      }
+      const list = cart.join(", ");
+      document.getElementById("orderList").textContent = list;
+      document.getElementById("seatChoice").textContent = seat || "Not selected";
+      document.getElementById("payMsg").textContent = "✅ QR generated successfully!";
+
+      // save order
+      const order = {
+        id: "ORD" + Math.floor(Math.random()*1000),
+        items: [...cart],
+        seat: seat || "No seat",
+        status: "ready soon"
+      };
+      orders.push(order);
+      renderOrders();
+      cart = [];
+      cartCount.textContent = 0;
+    });
+
+    // My Orders button
+    ordersBtn.addEventListener("click", ()=>{
+      buttons.forEach(b => b.classList.remove("active"));
+      sections.forEach(s => s.classList.remove("active"));
+      document.getElementById("orders").classList.add("active");
+    });
+
+    // render orders
+    function renderOrders() {
+      const root = document.getElementById("ordersList");
+      if(orders.length===0){
+        root.innerHTML = "<i>No orders yet</i>";
+        return;
+      }
+      root.innerHTML = "";
+      orders.forEach(o=>{
+        const div = document.createElement("div");
+        div.className = "order-box";
+        div.innerHTML = `<b>${o.id}</b><br>Items: ${o.items.join(", ")}<br>Seat: ${o.seat}<br>Status: ${o.status}`;
+        root.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>
